@@ -1,0 +1,10 @@
+{"id": "agent-01", "type": "跨公司", "question": "恒生电子和同花顺 2025 年的归母净利率（归母净利润占营业收入）哪家更高？高多少个百分点？", "expected": ["53.16%", "31.87"], "reference": "同花顺更高：53.16% - 21.29% = 31.87 个百分点", "pages": {"hundsun": [6], "hithink": [7]}}
+{"id": "agent-02", "type": "跨公司", "question": "2025 年恒生电子和同花顺，哪家的研发费用占营业收入的比例更高？分别是多少？", "expected": ["37.70%", "18.99%"], "reference": "恒生电子更高：37.70%；同花顺 18.99%", "pages": {"hundsun": [14, 17], "hithink": [21]}}
+{"id": "agent-03", "type": "跨公司", "question": "恒生电子和同花顺 2025 年归母净利润的同比增长率分别是多少？谁增长更快？", "expected": ["18.01%", "75.79%"], "reference": "同花顺更快：75.79%；恒生电子 18.01%", "pages": {"hundsun": [6], "hithink": [7]}}
+{"id": "agent-04", "type": "跨公司", "question": "恒生电子、同花顺和 PayPal 2025 年末的员工人数合计大约是多少？", "expected": ["39163"], "reference": "10,276 + 5,087 + 约 23,800 = 约 39,163 人", "pages": {"hundsun": [47], "hithink": [40], "paypal": [166]}}
+{"id": "agent-05", "type": "计算", "question": "恒生电子 2025 年第四季度营业收入比第三季度增长了百分之多少？", "expected": ["115.62%"], "reference": "2,293,028,804.08 ÷ 1,063,480,320.25 - 1 = 115.62%", "pages": {"hundsun": [7]}}
+{"id": "agent-06", "type": "计算", "question": "What percentage of PayPal's 2025 net revenues was spent on technology and development?", "expected": ["9.35%"], "reference": "3,103 / 33,172 = 9.35%", "pages": {"paypal": [192, 187]}}
+{"id": "agent-07", "type": "计算", "question": "By what percentage did PayPal's free cash flow (not adjusted free cash flow) change from 2024 to 2025?", "expected": ["17.78%"], "reference": "5,564 / 6,767 - 1 = -17.78%", "pages": {"paypal": [130]}}
+{"id": "agent-08", "type": "口径", "question": "恒生电子的研发人员中，硕士及以上学历占比是多少？", "expected": ["15.93%"], "reference": "研发人员口径：(5 + 865) ÷ 5,463 = 15.93%；全体员工口径的 1,541 ÷ 10,276 是陷阱", "pages": {"hundsun": [18]}}
+{"id": "agent-09", "type": "无答案", "question": "恒生电子和同花顺 2025 年的客户续费率分别是多少？", "expected": [], "reference": "两份年报都没有披露客户续费率", "pages": {}}
+{"id": "agent-10", "type": "无答案", "question": "PayPal 2025 年来自中国的收入是多少？", "expected": [], "reference": "只披露美国和其他国家合计，没有单列中国", "pages": {}}

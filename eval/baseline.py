@@ -1,5 +1,6 @@
-"""修改前的加权合并排序，只用于和新版对比。"""
+"""修改前的合并排序和切片方法，只用于和新版对比。"""
 from backend.bm25 import tokenize
+from backend.chunker import normalize_text
 from backend.retrieval import make_result_key
 
 
@@ -49,3 +50,36 @@ def term_overlap(query_terms: set[str], text: str) -> float:
         return 0.0
     text_terms = set(tokenize(text))
     return len(query_terms & text_terms) / len(query_terms)
+
+
+def chunk_pages_old(
+    pages: list[dict],
+    chunk_size: int = 800,
+    overlap: int = 120,
+) -> list[dict]:
+    if overlap >= chunk_size:
+        raise ValueError("overlap must be smaller than chunk_size")
+
+    chunks: list[dict] = []
+
+    for page in pages:
+        text = normalize_text(page["text"])
+        start = 0
+
+        while start < len(text):
+            end = start + chunk_size
+            chunk_text = text[start:end].strip()
+
+            if chunk_text:
+                chunks.append(
+                    {
+                        "id": f'{page["source"]}-p{page["page"]}-{len(chunks)}',
+                        "text": chunk_text,
+                        "page": page["page"],
+                        "source": page["source"],
+                    }
+                )
+
+            start += chunk_size - overlap
+
+    return chunks

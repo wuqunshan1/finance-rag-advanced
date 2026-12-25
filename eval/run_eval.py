@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from backend.bm25 import BM25Index  # noqa: E402
 from backend.chunker import chunk_pages  # noqa: E402
+from eval.baseline import chunk_pages_old  # noqa: E402
 from eval.dataset import load_questions, validate  # noqa: E402
 from eval.metrics import covers, grade_answer, mrr, paired_bootstrap, recall_at_k  # noqa: E402
 
@@ -191,6 +192,7 @@ def main():
     p.add_argument("--chunk-size", type=int, default=800)
     p.add_argument("--overlap", type=int, default=120)
     p.add_argument("--candidate-k", type=int, default=12)
+    p.add_argument("--old-chunks", action="store_true", help="用修改前的切片方法（按字数硬切）")
     p.add_argument("--split", help="只跑某个 split，例如 dev 或 test")
     p.add_argument("--answers", action="store_true", help="同时生成答案并判分（需要 --allow-api）")
     p.add_argument("--rewrite", action="store_true", help="先结合历史改写追问再检索（线上做法）")
@@ -210,7 +212,8 @@ def main():
             sys.exit(f"缺少文件：{PDF_DIR / doc}")
         loaded = load_pdf_pages(PDF_DIR / doc)
         pages[doc] = {x["page"]: x["text"] for x in loaded}
-        chunks[doc] = chunk_pages(loaded, args.chunk_size, args.overlap)
+        split_pages = chunk_pages_old if args.old_chunks else chunk_pages
+        chunks[doc] = split_pages(loaded, args.chunk_size, args.overlap)
     if errors := validate(questions, pages):
         sys.exit("评测题有问题：\n" + "\n".join(errors))
     cut = [q["id"] for q in questions for ev in q["evidence"] if not any(covers(c, ev) for c in chunks[q["doc"]])]
@@ -248,7 +251,8 @@ def main():
         sys.exit(str(e))
 
     meta = {"时间": datetime.now().isoformat(timespec="seconds"), "题目": args.questions.name,
-            "文档切片数": sum(map(len, chunks.values())), "切片大小 / 重叠": f"{args.chunk_size} / {args.overlap}",
+            "文档切片数": sum(map(len, chunks.values())), "切片方法": "旧：按字数" if args.old_chunks else "新：按行并保留表头",
+            "切片大小 / 重叠": f"{args.chunk_size} / {args.overlap}",
             "候选数": args.candidate_k, "向量模型": OPENAI_EMBEDDING_MODEL if vector else "未使用",
             "追问改写": f"{OPENAI_CHAT_MODEL}（本次新调用 {rewriter.calls} 次）" if rewriter else "未使用",
             "回答模型": OPENAI_CHAT_MODEL if generator else "未使用"}

@@ -6,14 +6,18 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from backend.agent import FinanceAgent
 from backend.chunker import chunk_pages
+from backend.company import company_names
 from backend.config import PDF_DIR
 from backend.embeddings import EmbeddingClient
-from backend.index_store import add_chunks, list_indexes, reset_collection, save_chunks
+from backend.index_store import add_chunks, list_indexes, load_chunks, reset_collection, save_chunks
 from backend.pdf_loader import load_pdf_pages
 from backend.rag import AnswerGenerator
 from backend.retrieval import hybrid_retrieve
 from backend.rewrite import QuestionRewriter
+from backend.source_check import report_year
+from backend.tools import Toolbox
 
 
 app = FastAPI(title="Finance RAG Advanced API")
@@ -30,6 +34,14 @@ app.add_middleware(
 class AskRequest(BaseModel):
     collection_name: str
     question: str
+    top_k: int = Field(default=5, ge=1, le=10)
+    candidate_k: int = Field(default=12, ge=5, le=30)
+    history: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class AgentRequest(BaseModel):
+    question: str
+    collection_names: list[str] = Field(default_factory=list, description="留空表示全部已上传的文档")
     top_k: int = Field(default=5, ge=1, le=10)
     candidate_k: int = Field(default=12, ge=5, le=30)
     history: list[dict[str, Any]] = Field(default_factory=list)
@@ -96,6 +108,25 @@ def ask(request: AskRequest) -> dict:
         "contexts": contexts,
         "search_question": search_question,
     }
+
+
+@app.post("/agent/ask")
+def agent_ask(request: AgentRequest) -> dict:
+    available = list_indexes()
+    names = request.collection_names or available
+    if missing := [name for name in names if name not in available]:
+        raise HTTPException(status_code=404, detail=f"找不到文档：{missing}")
+    indexes = {name: chunks for name in names if (chunks := load_chunks(name))}
+    documents = {name: chunks[0]["source"] for name, chunks in indexes.items()}
+    companies = {name: company_names([c["text"] for c in chunks]) for name, chunks in indexes.items()}
+    report_years = {name: report_year([c["text"] for c in chunks]) for name, chunks in indexes.items()}
+    if not documents:
+        raise HTTPException(status_code=400, detail="请先上传文档")
+
+    def search(collection_name: str, query: str) -> list[dict]:
+        return hybrid_retrieve(collection_name, query, top_k=request.top_k, candidate_k=request.candidate_k)
+
+    return FinanceAgent(Toolbox(documents, search, companies, report_years)).ask(request.question, request.history)
 
 
 def make_collection_name(file_bytes: bytes) -> str:

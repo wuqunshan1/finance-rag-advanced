@@ -2,11 +2,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from eval.dataset import validate
+from eval.dataset import load_questions, validate
 from eval.metrics import extract_numbers, grade_answer, mrr, paired_bootstrap, recall_at_k
+from eval.run_agent import grade
 from eval.run_eval import CachedEmbedder, CachedRewriter, evaluate, report
 
 DOC = "a.pdf"
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def chunk(i, page, text):
@@ -58,6 +60,21 @@ class Metrics(unittest.TestCase):
     def test_citation_page_is_not_an_answer(self):
         gold = {"kind": "number", "value": 3, "unit": "amount", "rel_tol": 0}
         self.assertEqual(grade_answer("不清楚。\n引用：第 3 页", gold), 0)
+
+    def test_citation_in_the_middle_keeps_the_rest(self):
+        gold = {"kind": "number", "value": 75.79, "unit": "percent", "rel_tol": 0.001}
+        self.assertEqual(grade_answer("- 甲\n - 引用：a.pdf 第 49 页。\n综上，增长 75.79%。\n引用：第 1 页", gold), 1)
+        self.assertEqual(grade_answer("不确定。\n引用：第 1 页，75.79%", gold), 0)
+        self.assertEqual(grade_answer("没有找到客户续费率。", {"kind": "abstain"}), 1)
+
+    def test_agent_questions_accept_their_own_answers(self):
+        for name in ("agent_2025", "agent_2025_test", "agent_2025_test2"):
+            questions = load_questions(ROOT / f"eval/questions/{name}.jsonl")
+            self.assertEqual(len({q["id"] for q in questions}), len(questions))
+            for q in questions:
+                right = "，".join(q["expected"]) or "文档中没有足够信息"
+                self.assertTrue(grade(right, q["expected"]), q["id"])
+                self.assertFalse(grade("是 123.45%", q["expected"]), q["id"])
 
     def test_abstain_and_points(self):
         self.assertEqual(grade_answer("文档中没有足够信息。", {"kind": "abstain"}), 1)

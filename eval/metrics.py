@@ -4,6 +4,8 @@ import random
 import re
 import unicodedata
 
+from backend.answer_text import strip_citation
+
 
 def normalize(text: str) -> str:
     """统一全半角和大小写，并去掉所有空白（PDF 换行位置不影响匹配）。"""
@@ -46,8 +48,8 @@ SCALE = {"万亿": 1e12, "亿": 1e8, "千万": 1e7, "百万": 1e6, "万": 1e4,
 NUMBER = re.compile(
     r"([-−]?\d[\d,]*(?:\.\d+)?)\s*(%|万亿|亿|千万|百万|万|trillion|billion|bn|million|thousand)?", re.I)
 REFUSAL = re.compile(
-    r"没有足够信息|信息不足|(?:未|没有)(?:明确|单独|直接|具体)?(?:提及|提到|披露|提供|说明|给出|列出)|无法(?:确定|回答|得知)"
-    r"|not enough information|insufficient information|no information|(?:not|n't) (?:\w+ )?(?:mention|disclose|provide|contain|specify)", re.I)
+    r"没有足够信息|信息不足|(?:未|没有)(?:明确|单独|直接|具体)?(?:提及|提到|披露|提供|说明|给出|列出)|(?:没有|没|未|未能)找到|找不到|无法(?:确定|回答|得知|提供)"
+    r"|not enough information|insufficient information|no information|(?:not|n't) (?:\w+ )?(?:mention|disclose|provide|contain|specify|find|found|include)", re.I)
 
 
 def extract_numbers(text: str) -> list[tuple[float, str]]:
@@ -57,11 +59,6 @@ def extract_numbers(text: str) -> list[tuple[float, str]]:
         unit = unit.lower()
         found.append((value, "percent") if unit == "%" else (value * SCALE.get(unit, 1), "amount"))
     return found
-
-
-def strip_citation(answer: str) -> str:
-    """去掉末尾“引用：第 x 页”，免得页码被当成答案里的数字。"""
-    return re.sub(r"(?:引用|citations?|references?)\s*[:：].*\Z", "", answer, flags=re.I | re.S)
 
 
 def grade_answer(answer: str, gold: dict) -> float:
